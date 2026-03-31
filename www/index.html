@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src * 'self' data: gap: content: blob: https://ssl.gstatic.com 'unsafe-eval' 'unsafe-inline'; style-src * 'self' 'unsafe-inline'; media-src *; img-src * 'self' data: content: blob:; connect-src * 'self' https://*.tile.openstreetmap.org https://nominatim.openstreetmap.org https://router.project-osrm.org https://overpass-api.de;"
+  />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="msapplication-tap-highlight" content="no" />
+  <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover" />
+  <title>GIS Mobile App</title>
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+</head>
+<body>
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="loading-card">
+      <div class="loading-spinner"></div>
+      <h3 id="loadingTitle">Loading...</h3>
+      <p id="loadingMessage">Please wait.</p>
+      <div class="loading-progress">
+        <div class="loading-progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- AUTH VIEW -->
+    <section id="authView" class="auth-view">
+      <div class="auth-brand">
+        <div class="brand-badge">GIS</div>
+        <h1>GIS Mobile App</h1>
+        <p>Login to manage your locations, coordinates, routes, and profile.</p>
+      </div>
+
+      <div class="auth-card">
+        <div id="loginPanel" class="auth-panel">
+          <h2>Welcome Back</h2>
+          <p class="auth-subtitle">Login to continue to your dashboard.</p>
+
+          <form id="loginForm" class="form">
+            <label>Username</label>
+            <input type="text" id="loginUsername" placeholder="Enter username" required />
+
+            <label>Password</label>
+            <input type="password" id="loginPassword" placeholder="Enter password" required />
+
+            <button type="submit" class="btn primary btn-block">Login</button>
+          </form>
+
+          <p class="switch-text">
+            Don’t have an account?
+            <button type="button" id="showRegisterBtn" class="link-btn">Register here</button>
+          </p>
+        </div>
+
+        <div id="registerPanel" class="auth-panel hidden">
+          <h2>Create Account</h2>
+          <p class="auth-subtitle">Register your account to use the GIS app.</p>
+
+          <form id="registerForm" class="form">
+            <label>Full Name</label>
+            <input type="text" id="registerFullname" placeholder="Enter full name" required />
+
+            <label>Username</label>
+            <input type="text" id="registerUsername" placeholder="Choose username" required />
+
+            <label>Password</label>
+            <input type="password" id="registerPassword" placeholder="Choose password" required />
+
+            <label>Profile Picture</label>
+            <input type="file" id="registerPicture" accept="image/*" />
+
+            <div class="preview-wrap centered">
+              <img id="registerPreview" class="preview-img large" alt="Profile Preview" />
+            </div>
+
+            <button type="submit" class="btn success btn-block">Create Account</button>
+          </form>
+
+          <p class="switch-text">
+            Already have an account?
+            <button type="button" id="showLoginBtn" class="link-btn">Back to Login</button>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboardView" class="dashboard-view hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1>GIS Dashboard</h1>
+          <p class="subtitle">Manage your routes, saved locations, and personal profile</p>
+        </div>
+
+        <div class="topbar-right">
+          <button id="openProfileModalBtn" class="profile-chip" type="button">
+            <img id="topbarProfileImage" class="profile-chip-avatar" alt="Profile" />
+            <div class="profile-chip-text">
+              <span class="profile-chip-label">My Profile</span>
+              <strong id="topbarProfileName">-</strong>
+            </div>
+          </button>
+
+          <button id="logoutBtn" class="btn danger">Logout</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <section class="card">
+          <div class="section-header">
+            <div>
+              <h2>GIS Map & Route</h2>
+              <p class="muted">Choose a start location, destination, draw the route, and auto-fill the location form.</p>
+            </div>
+          </div>
+
+          <form id="mapForm" class="form" onsubmit="return false;">
+            <label>Start Location</label>
+            <div class="destination-search-wrap">
+              <input
+                type="text"
+                id="startInput"
+                placeholder="Type Brgy, City, Province, Region"
+                autocomplete="off"
+              />
+              <div id="startSuggestions" class="suggestions-dropdown hidden"></div>
+            </div>
+
+            <label>Destination</label>
+            <div class="destination-search-wrap">
+              <input
+                type="text"
+                id="destinationInput"
+                placeholder="Type Brgy, City, Province, Region"
+                autocomplete="off"
+              />
+              <div id="destinationSuggestions" class="suggestions-dropdown hidden"></div>
+            </div>
+
+            <div class="map-action-row">
+              <button type="button" id="currentLocationBtn" class="btn secondary">Use Current Location</button>
+              <button type="button" id="getRouteBtn" class="btn primary">Get Route</button>
+              <button type="button" id="clearRouteBtn" class="btn secondary">Clear Route</button>
+            </div>
+
+            <div class="poi-row">
+              <button type="button" class="btn secondary poi-btn" data-category="school">
+                <span class="poi-btn-icon">🏫</span> Schools Nearby
+              </button>
+              <button type="button" class="btn secondary poi-btn" data-category="hospital">
+                <span class="poi-btn-icon">🏥</span> Hospitals Nearby
+              </button>
+              <button type="button" class="btn secondary poi-btn" data-category="hotel">
+                <span class="poi-btn-icon">🏨</span> Hotels Nearby
+              </button>
+            </div>
+          </form>
+
+          <div id="mapStatus" class="muted map-status">
+            Type a start and destination, then click Get Route. You can also use your current location as the start point.
+          </div>
+
+          <div id="map"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-header">
+            <div>
+              <h2>Add New Location</h2>
+              <p class="muted">Get Route auto-fills destination address, latitude, longitude, and a map preview image.</p>
+            </div>
+          </div>
+
+          <form id="locationForm" class="form">
+            <label>Location</label>
+            <input type="text" id="locationName" placeholder="Auto-filled destination address" required />
+
+            <label>Latitude</label>
+            <input type="number" id="latitude" step="0.000001" placeholder="Auto-filled after route" required />
+
+            <label>Longitude</label>
+            <input type="number" id="longitude" step="0.000001" placeholder="Auto-filled after route" required />
+
+            <label>Description</label>
+            <textarea id="locationDescription" rows="4" placeholder="Enter your own description"></textarea>
+
+            <label>Location Image</label>
+            <input type="file" id="locationImage" accept="image/*" />
+
+            <p class="muted route-image-note">
+              A map preview image is auto-generated after Get Route. You may still replace it manually.
+            </p>
+
+            <div class="preview-wrap centered">
+              <img id="locationPreview" class="preview-img large" alt="Location Preview" />
+            </div>
+
+            <button type="submit" class="btn primary btn-block">Save Location</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="section-header">
+            <div>
+              <h2>My GIS Locations</h2>
+              <p class="muted">Your saved locations appear below.</p>
+            </div>
+            <button id="refreshLocationsBtn" class="btn secondary" type="button">Refresh</button>
+          </div>
+
+          <div id="locationList" class="entity-list"></div>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  <div id="profileModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="profileModal"></div>
+    <div class="modal-dialog profile-modal-dialog">
+      <div class="modal-header">
+        <h3>My Profile</h3>
+        <button class="icon-close" data-close="profileModal" type="button">&times;</button>
+      </div>
+
+      <div class="profile-modal-top">
+        <img id="profileModalAvatar" class="profile-avatar-xl" alt="Profile Picture" />
+        <div>
+          <p class="mini-label">Account</p>
+          <h2 id="profileModalDisplayName">-</h2>
+          <p class="muted">@<span id="profileModalDisplayUsername">-</span></p>
+        </div>
+      </div>
+
+      <form id="profileForm" class="form modal-body">
+        <label>Full Name</label>
+        <input type="text" id="profileFullname" required />
+
+        <label>Username</label>
+        <input type="text" id="profileUsername" required />
+
+        <label>Password</label>
+        <input type="password" id="profilePassword" required />
+
+        <label>Profile Picture</label>
+        <input type="file" id="profilePicture" accept="image/*" />
+
+        <div class="preview-wrap centered">
+          <img id="profilePreview" class="preview-img large" alt="Profile Preview" />
+        </div>
+
+        <div class="modal-actions">
+          <button id="openProfileDeleteBtn" type="button" class="btn danger">Delete Account</button>
+          <button type="submit" class="btn primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOCATION EDIT MODAL -->
+  <div id="locationEditModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="locationEditModal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Edit Location</h3>
+        <button class="icon-close" data-close="locationEditModal" type="button">&times;</button>
+      </div>
+
+      <form id="editLocationForm" class="form modal-body">
+        <input type="hidden" id="editLocationId" />
+
+        <label>Location</label>
+        <input type="text" id="editLocationName" required />
+
+        <label>Latitude</label>
+        <input type="number" id="editLatitude" step="0.000001" required />
+
+        <label>Longitude</label>
+        <input type="number" id="editLongitude" step="0.000001" required />
+
+        <label>Description</label>
+        <textarea id="editLocationDescription" rows="4"></textarea>
+
+        <label>Location Image</label>
+        <input type="file" id="editLocationImage" accept="image/*" />
+
+        <div class="preview-wrap centered">
+          <img id="editLocationPreview" class="preview-img large" alt="Edit Location Preview" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" data-close="locationEditModal">Cancel</button>
+          <button type="submit" class="btn primary">Update Location</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL -->
+  <div id="confirmModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog small">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Confirm Action</h3>
+      </div>
+
+      <div class="modal-body">
+        <p id="confirmMessage">Are you sure?</p>
+      </div>
+
+      <div class="modal-actions">
+        <button id="confirmCancelBtn" type="button" class="btn secondary">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="btn danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="cordova.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+  <script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/entity.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

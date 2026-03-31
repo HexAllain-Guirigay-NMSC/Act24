@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.activity24.mobile" version="1.0.0"
+    xmlns="http://www.w3.org/ns/widgets"
+    xmlns:cdv="http://cordova.apache.org/ns/1.0">
+
+    <name>GIS</name>
+
+    <description>
+        GIS mobile application.
+    </description>
+
+    <author email="hexallain.guirigay@nmsc.edu.ph" href="https://cordova.apache.org">
+        Hex Allain J. Guirigay
+    </author>
+
+    <content src="index.html" />
+
+    <icon src="www/img/appicon.png" />
+
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+
+</widget>
