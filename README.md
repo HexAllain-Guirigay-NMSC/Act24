@@ -64,7 +64,7 @@ npm install -g cordova
 ### 2️⃣ Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/Act24.git
+git clone https://github.com/HexAllain-Guirigay-NMSC/Act24.git
 cd Act24
 ```
 
@@ -108,7 +108,7 @@ platforms/android/app/build/outputs/apk/debug/app-debug.apk
 
 You can access the live demo here:
 
-👉 **https://YOUR_USERNAME.github.io/Act24/**
+👉 **https://hexallain-guirigay-nmsc.github.io/Act24/**
 
 Note:
 
@@ -137,7 +137,7 @@ Note:
 
 ## 👨‍💻 Author
 
-* Your Name Here
+* Hex Allain J. Guirigay
 
 ---
 
